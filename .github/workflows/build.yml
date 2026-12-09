@@ -1,8 +1,10 @@
 name: Sürüm derle ve yayınla
-# v* etiketi gönderilince APK GitHub'da derlenir, Release'e yüklenir ve update.json güncellenir;
+# main'e sürüm değişikliği (build.gradle.kts) gelince veya v* etiketi gönderilince APK GitHub'da derlenir, Release'e yüklenir ve update.json güncellenir;
 # telefondaki ViDDoWN bir sonraki denetimde yeni sürümü kendiliğinden indirip kurar.
 on:
   push:
+    branches: [main]
+    paths: ['android/app/build.gradle.kts', '.github/workflows/build.yml']
     tags: ['v*']
   workflow_dispatch:
 permissions:

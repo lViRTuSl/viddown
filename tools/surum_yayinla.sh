@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Yeni Android sürümü. Varsayılan: sürümü artırır, commit + etiket (vX.Y.Z) gönderir;
+# Yeni Android sürümü. Varsayılan: sürümü artırır, commit gönderir (build.gradle.kts değişimi Actions'ı tetikler);
 # APK'yı GitHub Actions derler, Release'e yükler ve update.json'u günceller (telefonlar kendini günceller).
 # Kullanım: tools/surum_yayinla.sh 1.4.1 "Yenilikler"          (GitHub'da derle)
 #           tools/surum_yayinla.sh 1.4.1 "Yenilikler" --local   (yerelde derle, APK'yı depoya koy)
@@ -18,7 +18,7 @@ if [ "$MODE" = "--local" ]; then
   python3 tools/yayinla.py android/app/build/outputs/apk/release/app-release.apk --code "$CODE" --name "$NAME" --notes "$NOTES"
   git add -A && git commit -qm "v$NAME: $NOTES" && git push origin main
 else
-  git add -A && git commit -qm "v$NAME: $NOTES" && git tag "v$NAME" && git push origin main "v$NAME"
-  echo "Etiket gönderildi; derleme: https://github.com/lViRTuSl/viddown/actions"
+  git add -A && git commit -qm "v$NAME: $NOTES" && git push origin main
+  echo "Gönderildi; derleme: https://github.com/lViRTuSl/viddown/actions"
 fi
 echo "Sürüm v$NAME (kod $CODE)"

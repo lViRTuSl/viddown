@@ -49,7 +49,7 @@ Site ön ayarı: `update.json` içindeki `presets` alanına örn. `{"hostRegex":
 Ayarlar'dan güncelleme ve eklentiler ayrı ayrı kapatılabilir.
 
 ## GitHub'da derleme (Actions)
-`tools/surum_yayinla.sh 1.4.1 "Notlar"` sürümü artırır ve `v1.4.1` etiketini gönderir; `.github/workflows/build.yml`
+`tools/surum_yayinla.sh 1.4.1 "Notlar"` sürümü artırır ve main'e gönderir (build.gradle.kts değişimi Actions'ı tetikler); `.github/workflows/build.yml`
 APK'yı GitHub'da derler (testler + depodaki anahtarla imza), Release'e yükler ve `update.json`'u günceller.
 Telefonlar bir sonraki denetimde kendini günceller. `--local` ile yerel derleme yolu da durur.
 Yakalama: Paylaş menüsü, bağlantıya dokunma (40+ site), metin seçip "ViDDoWN ile indir", panodan ekleme önerisi;
