@@ -1,10 +1,10 @@
 {
   "app": {
-    "versionCode": 7,
-    "versionName": "1.4.1",
-    "notes": "Actions: hazır runner SDK'sını kullan",
-    "apkUrl": "https://github.com/lViRTuSl/viddown/releases/download/v1.4.1/ViDDoWN-v1.4.1.apk",
-    "sha256": "5cd0c63f2952f6fec5a91a767e4e49a407675e4d3d016f989a03973e6e8bbe5f"
+    "versionCode": 8,
+    "versionName": "1.4.2",
+    "notes": "v1.4.2: Windows uygulaması GitHub'da derlenir ve kendini günceller",
+    "apkUrl": "https://github.com/lViRTuSl/viddown/releases/download/v1.4.2/ViDDoWN-v1.4.2.apk",
+    "sha256": "fb0737a864d1ea1a44d5896859b5ac4b0bea5748477f4a9eaffca762d0b5a43d"
   },
   "plugins": [],
   "presets": [],
