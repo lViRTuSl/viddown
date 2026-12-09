@@ -54,3 +54,7 @@ APK'yı GitHub'da derler (testler + depodaki anahtarla imza), Release'e yükler 
 Telefonlar bir sonraki denetimde kendini günceller. `--local` ile yerel derleme yolu da durur.
 Yakalama: Paylaş menüsü, bağlantıya dokunma (40+ site), metin seçip "ViDDoWN ile indir", panodan ekleme önerisi;
 yalnızca ses kaynakları otomatik MP3, canlı yayınlar uyarıyla atlanır.
+
+### Windows (.exe) otomatik derleme ve güncelleme
+Aynı sürüm akışında GitHub (windows-latest) `ViDDoWN.exe`'yi PyInstaller ile derler, Release'e yükler ve `update.json` → `desktop` alanını (sürüm, URL, SHA-256) günceller.
+Derlenmiş uygulama açılışta ve 6 saatte bir kontrol eder; yeni sürümü indirir, hash'ini doğrular, indirme yoksa kendini kapatıp değiştirir ve yeniden başlatır. İlk kurulum için Release'den `ViDDoWN.exe` indirilir.

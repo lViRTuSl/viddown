@@ -49,6 +49,8 @@ from typing import Optional
 from urllib.parse import urlparse, parse_qs
 
 APP_NAME = "ViDDoWN - Video Downloader"
+APP_VERSION = "1.4.1"          # derleme akışı (GitHub Actions) sürüm gelince bunu günceller
+UPDATE_URL = "https://raw.githubusercontent.com/lViRTuSl/viddown/main/update.json"
 
 
 # =============================================================================
@@ -607,6 +609,55 @@ class YtdlpUpdater(QThread):
             self.done.emit(_pip_install(["yt-dlp"]))
         except Exception:  # noqa: BLE001
             self.done.emit(False)
+
+
+def _ver_tuple(v: str) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", str(v))[:4])
+
+
+class AppUpdater(QThread):
+    """Derlenmiş (.exe) uygulamayı GitHub'daki yeni sürümle kendiliğinden günceller.
+
+    update.json -> "desktop": {"version", "url", "sha256"}. İndirir, SHA-256 doğrular; hazır olunca
+    ready(yol) sinyali verir. Değiştirme işini kapanış sonrası çalışan küçük bir .bat yapar."""
+    ready = pyqtSignal(str, str)   # yeni dosya yolu, sürüm
+
+    def run(self) -> None:
+        try:
+            req = urllib.request.Request(UPDATE_URL, headers={"User-Agent": "ViDDoWN"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                d = (json.loads(r.read().decode("utf-8")).get("desktop") or {})
+            ver, url, want = d.get("version", ""), d.get("url", ""), str(d.get("sha256", "")).lower()
+            if not (ver and url and want) or _ver_tuple(ver) <= _ver_tuple(APP_VERSION):
+                return
+            if not url.startswith("https://"):
+                return
+            dest = sys.executable + ".yeni"
+            import hashlib
+            h = hashlib.sha256()
+            req = urllib.request.Request(url, headers={"User-Agent": "ViDDoWN"})
+            with urllib.request.urlopen(req, timeout=60) as r, open(dest, "wb") as f:
+                for chunk in iter(lambda: r.read(1 << 20), b""):
+                    f.write(chunk)
+                    h.update(chunk)
+            if h.hexdigest() != want:
+                os.remove(dest)
+                return
+            self.ready.emit(dest, ver)
+        except Exception:  # noqa: BLE001  (ağ yoksa sessizce vazgeç)
+            pass
+
+
+def apply_app_update(new_path: str) -> None:
+    """Uygulama kapanınca eski .exe'yi yenisiyle değiştirip yeniden başlatan betiği çalıştırır."""
+    old = sys.executable
+    bat = os.path.join(tempfile.gettempdir(), "viddown_guncelle.bat")
+    with open(bat, "w", encoding="utf-8") as f:
+        f.write("@echo off\r\nchcp 65001 >nul\r\nset n=0\r\n:w\r\nping 127.0.0.1 -n 3 >nul\r\n"
+                f'move /y "{new_path}" "{old}" >nul 2>&1\r\n'
+                "if errorlevel 1 (set /a n+=1 & if %n% lss 20 goto w)\r\n"
+                f'set PYINSTALLER_RESET_ENVIRONMENT=1\r\nstart "" "{old}"\r\ndel "%~f0"\r\n')
+    subprocess.Popen(["cmd", "/c", bat], creationflags=0x08000000 | 0x00000008, close_fds=True)  # gizli + ayrık
 
 
 # =============================================================================
@@ -1388,6 +1439,42 @@ class MainWindow(QMainWindow):
         self.timer.timeout.connect(self._update_summary)
         self.timer.start(500)
         QTimer.singleShot(400, self._startup_checks)
+        self._app_updater = None
+        self._upd_timer = QTimer(self)
+        self._upd_timer.timeout.connect(self._check_app_update)
+        self._upd_timer.start(6 * 3600 * 1000)
+        QTimer.singleShot(3000, self._check_app_update)
+
+    # ------------------------------------------------------------------ uygulama güncelleme
+    def _check_app_update(self) -> None:
+        if not (getattr(sys, "frozen", False) and os.name == "nt"):
+            return                      # yalnızca derlenmiş Windows sürümü kendini günceller
+        if self._app_updater is not None and self._app_updater.isRunning():
+            return
+        self._app_updater = AppUpdater()
+        self._app_updater.ready.connect(self._on_app_update_ready)
+        self._app_updater.start()
+
+    def _on_app_update_ready(self, path: str, ver: str) -> None:
+        self._pending_update = (path, ver)
+        self.statusBar().showMessage(f"Yeni sürüm {ver} indirildi; indirmeler bitince kendiliğinden kurulacak.", 10000)
+        self._try_apply_update()
+        if getattr(self, "_pending_update", None):
+            QTimer.singleShot(5000, self._poll_apply_update)
+
+    def _poll_apply_update(self) -> None:
+        if getattr(self, "_pending_update", None):
+            self._try_apply_update()
+            if getattr(self, "_pending_update", None):
+                QTimer.singleShot(5000, self._poll_apply_update)
+
+    def _try_apply_update(self) -> None:
+        if self.workers:                # indirme sürerken kapatma
+            return
+        path, _ = self._pending_update
+        self._pending_update = None
+        apply_app_update(path)
+        self.close()
 
     # ------------------------------------------------------------------ arayüz
     def _build_ui(self) -> None:
@@ -2037,6 +2124,9 @@ def _install_excepthook() -> None:
 
 
 def main() -> int:
+    if "--surum" in sys.argv:
+        print(APP_VERSION)
+        return 0
     _install_excepthook()
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)

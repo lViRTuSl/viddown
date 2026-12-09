@@ -43,3 +43,39 @@ jobs:
             --url "https://github.com/${{ github.repository }}/releases/download/v$NAME/$APK"
           git config user.name "github-actions"; git config user.email "actions@github.com"
           git add update.json && git commit -m "update.json: v$NAME [skip ci]" && git pull --rebase origin main && git push origin HEAD:main
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Derle (PyInstaller)
+        shell: bash
+        run: |
+          git pull --rebase origin main
+          NAME=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
+          sed -i "s/^APP_VERSION = \"[^\"]*\"/APP_VERSION = \"$NAME\"/" desktop/viddown.py
+          python -m pip install --upgrade pip pyinstaller PyQt6 yt-dlp
+          python desktop/derle.py
+          mkdir out && cp desktop/derlenmis/*.exe out/ViDDoWN.exe
+          echo "NAME=$NAME" >> $GITHUB_ENV
+      - name: Release'e yükle, update.json güncelle
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "v$NAME" out/ViDDoWN.exe --clobber
+          python - <<'PY'
+          import json, hashlib, os
+          n = os.environ["NAME"]
+          m = json.load(open("update.json", encoding="utf-8"))
+          m["desktop"] = {"version": n, "sha256": hashlib.sha256(open("out/ViDDoWN.exe", "rb").read()).hexdigest(),
+                          "url": f"https://github.com/${{ github.repository }}/releases/download/v{n}/ViDDoWN.exe"}
+          json.dump(m, open("update.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          PY
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git checkout -- desktop/viddown.py
+          git add update.json && git commit -m "update.json: Windows v$NAME [skip ci]" && git pull --rebase origin main && git push origin HEAD:main

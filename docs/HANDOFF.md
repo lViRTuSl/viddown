@@ -106,3 +106,4 @@ Türkçe konuş; kısa ve öz yanıt, az adım/araç çağrısı; dosyaların ta
 - Yayın artık GitHub Actions ile (etiket `v*`); `tools/surum_yayinla.sh` etiket akışını kullanır, `--local` yedek yoldur. Release APK'sı `update.json` apkUrl'sinde (github.com/.../releases/download/...).
 - Yeni: `audioOnly`/`live` (Metadata), PROCESS_TEXT + geniş VIEW host listesi, pano izleme (`clipboardWatch`), yt-dlp `--concurrent-fragments 4`. Masaüstünde `info_audio_only`.
 - Workflow dosyasını itmek için token'da `workflow` yetkisi gerekebilir.
+- Windows: workflow'daki 'windows' işi exe derler; masaüstü AppUpdater (viddown.py) update.json 'desktop' alanından kendini günceller (APP_VERSION CI'da sed ile ayarlanır).
