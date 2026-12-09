@@ -2,9 +2,9 @@
   "app": {
     "versionCode": 8,
     "versionName": "1.4.2",
-    "notes": "v1.4.2: Windows uygulaması GitHub'da derlenir ve kendini günceller",
+    "notes": "Actions: Windows derlemesinde UTF-8",
     "apkUrl": "https://github.com/lViRTuSl/viddown/releases/download/v1.4.2/ViDDoWN-v1.4.2.apk",
-    "sha256": "fb0737a864d1ea1a44d5896859b5ac4b0bea5748477f4a9eaffca762d0b5a43d"
+    "sha256": "5d2408eab38e8c555de3813fe3bcc7e44eccf211be076d6de580950bde9ae41c"
   },
   "plugins": [],
   "presets": [],
