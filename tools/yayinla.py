@@ -40,20 +40,22 @@ def main():
     ap.add_argument("--name")
     ap.add_argument("--notes", default="")
     ap.add_argument("--message")
+    ap.add_argument("--url", help="APK indirme adresi (GitHub Actions: Release varlığı); verilirse APK releases/ içine kopyalanmaz")
     ap.add_argument("--plugin", action="append", default=[], help="eklenti .py dosyası (plugins/ klasörüne kopyalanır)")
     a = ap.parse_args()
     m = load()
     if a.apk:
         if not (a.code and a.name):
             sys.exit("--code ve --name gerekli")
-        os.makedirs(os.path.join(ROOT, "releases"), exist_ok=True)
-        for old in os.listdir(os.path.join(ROOT, "releases")):
-            if old.endswith(".apk"):
-                os.remove(os.path.join(ROOT, "releases", old))   # depoyu şişirmemek için eski APK'lar silinir
         fname = f"ViDDoWN-v{a.name}.apk"
-        shutil.copy(a.apk, os.path.join(ROOT, "releases", fname))
+        if not a.url:
+            os.makedirs(os.path.join(ROOT, "releases"), exist_ok=True)
+            for old in os.listdir(os.path.join(ROOT, "releases")):
+                if old.endswith(".apk"):
+                    os.remove(os.path.join(ROOT, "releases", old))   # depoyu şişirmemek için eski APK'lar silinir
+            shutil.copy(a.apk, os.path.join(ROOT, "releases", fname))
         m["app"] = {"versionCode": a.code, "versionName": a.name, "notes": a.notes,
-                    "apkUrl": f"{RAW}/releases/{fname}", "sha256": sha256(a.apk)}
+                    "apkUrl": a.url or f"{RAW}/releases/{fname}", "sha256": sha256(a.apk)}
     for p in a.plugin:
         name = os.path.basename(p)
         os.makedirs(os.path.join(ROOT, "plugins"), exist_ok=True)

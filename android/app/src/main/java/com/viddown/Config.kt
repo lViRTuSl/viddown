@@ -30,6 +30,8 @@ data class Config(
     val lastAppCheck: Long = 0L,
     /** Yeni sürüm bulununca (indirme yokken) kendiliğinden indirip kur. */
     val autoInstallApp: Boolean = true,
+    /** Panoya kopyalanan video bağlantısını uygulama açılınca ekleme önerisi olarak göster. */
+    val clipboardWatch: Boolean = true,
 ) {
     fun sanitized(): Config = copy(
         mp3Quality = if (mp3Quality in MP3_QUALITIES) mp3Quality else "192k",
@@ -89,6 +91,7 @@ class ConfigManager(private val file: File) {
             put("remote_extensions", c.remoteExtensions)
             put("last_app_check", c.lastAppCheck)
             put("auto_install_app", c.autoInstallApp)
+            put("clipboard_watch", c.clipboardWatch)
             put("last_update_check", c.lastUpdateCheck)
         }.toString(2)
 
@@ -109,6 +112,7 @@ class ConfigManager(private val file: File) {
                 remoteExtensions = o.optBoolean("remote_extensions", d.remoteExtensions),
                 lastAppCheck = o.optLong("last_app_check", d.lastAppCheck),
                 autoInstallApp = o.optBoolean("auto_install_app", d.autoInstallApp),
+                clipboardWatch = o.optBoolean("clipboard_watch", d.clipboardWatch),
                 lastUpdateCheck = o.optLong("last_update_check", d.lastUpdateCheck),
             ).sanitized()
         }
@@ -142,6 +146,7 @@ object QueueStore {
                 put("site", i.site)
                 put("thumb", i.thumb)
                 put("reencode", i.reencode)
+                put("audio_only", i.audioOnly)
             })
         }
         return JSONObject().put("items", arr).toString()
@@ -182,6 +187,7 @@ object QueueStore {
                 site = o.optString("site"),
                 thumb = o.optString("thumb"),
                 reencode = o.optBoolean("reencode", false),
+                audioOnly = o.optBoolean("audio_only", false),
             )
         }
         return out

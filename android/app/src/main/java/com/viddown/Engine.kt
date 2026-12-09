@@ -246,34 +246,39 @@ class DownloadEngine(private val app: Application) {
 
         fun make(
             id: String, url: String, title: String, dur: Double, size: Long, streams: Int,
-            playlist: String?, thumb: String, site: String, nonCompat: Boolean,
+            playlist: String?, thumb: String, site: String, nonCompat: Boolean, audioOnly: Boolean,
         ) {
-            if (!known.add(Triple(url, format, quality))) { dup++; return }
+            // Yalnızca ses olan kaynaklar (SoundCloud vb.) MP4 seçiliyken MP3 olarak alınır.
+            val fmt = if (audioOnly && format == MediaFormat.MP4) MediaFormat.MP3 else format
+            val q = if (fmt != format) config.state.value.mp3Quality else quality
+            if (!known.add(Triple(url, fmt, q))) { dup++; return }
             fresh += DownloadItem(
                 id = nextId.getAndIncrement(),
                 url = url,
                 videoId = if (generic) "" else id,
                 title = title, duration = dur,
-                format = format, quality = quality, playlist = playlist,
-                streams = if (format == MediaFormat.MP3) 1 else streams,
-                size = if (format == MediaFormat.MP3) estimateMp3Size(dur, quality) else size,
+                format = fmt, quality = q, playlist = playlist,
+                streams = if (fmt == MediaFormat.MP3) 1 else streams,
+                size = if (fmt == MediaFormat.MP3) estimateMp3Size(dur, q) else size,
                 status = Status.READY,
                 site = site, thumb = thumb,
-                reencode = reencodeOn && nonCompat,
+                reencode = reencodeOn && nonCompat && !audioOnly,
+                audioOnly = audioOnly,
             )
         }
 
         when (probe) {
             is Probe.Video -> probe.meta.let {
                 val url = if (generic) it.url else "https://www.youtube.com/watch?v=${it.id}"
-                make(it.id, url, it.title, it.duration, it.size, it.streams, null, it.thumb, if (generic) it.site else "YouTube", it.nonCompat)
+                if (it.live) throw IllegalStateException("Canlı yayınlar indirilemez. Yayın bitince kayıttan tekrar deneyin.")
+                make(it.id, url, it.title, it.duration, it.size, it.streams, null, it.thumb, if (generic) it.site else "YouTube", it.nonCompat, it.audioOnly)
             }
             is Probe.Playlist -> {
                 if (probe.meta.entries.isEmpty()) throw IllegalStateException("Bu bağlantıda indirilebilir video bulunamadı.")
                 for (e in probe.meta.entries) {
                     val url = if (generic) e.url else "https://www.youtube.com/watch?v=${e.id}"
                     make(e.id, url, e.title, e.duration, e.size, e.streams, probe.meta.title, e.thumb,
-                        if (generic) probe.meta.site else "YouTube", e.nonCompat)
+                        if (generic) probe.meta.site else "YouTube", e.nonCompat, e.audioOnly)
                 }
             }
         }
@@ -484,7 +489,7 @@ class DownloadEngine(private val app: Application) {
     fun applySelection(format: MediaFormat, quality: String) {
         _items.update { l ->
             l.map {
-                if (it.status != Status.READY || (it.format == format && it.quality == quality)) it
+                if (it.status != Status.READY || it.audioOnly || (it.format == format && it.quality == quality)) it
                 else it.copy(
                     format = format, quality = quality,
                     size = if (format == MediaFormat.MP3) estimateMp3Size(it.duration, quality) else 0L,

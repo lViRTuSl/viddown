@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
         when (i?.action) {
             Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)?.let { incoming.value = it }
             Intent.ACTION_VIEW -> i.dataString?.let { incoming.value = it }
+            Intent.ACTION_PROCESS_TEXT -> i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.let { incoming.value = it }
         }
     }
 }

@@ -52,6 +52,7 @@ data class DownloadItem(
     val site: String = "",              // "YouTube", "Instagram"… (boşsa YouTube)
     val thumb: String = "",             // küçük resim adresi (boşsa YouTube kimliğinden türetilir)
     val reencode: Boolean = false,      // kaynak H.264/AAC değil: indirirken dönüştürülür
+    val audioOnly: Boolean = false,     // kaynak yalnızca ses (SoundCloud vb.): MP3 olarak indirilir
 )
 
 fun thumbUrl(videoId: String): String = "https://i.ytimg.com/vi/$videoId/mqdefault.jpg"

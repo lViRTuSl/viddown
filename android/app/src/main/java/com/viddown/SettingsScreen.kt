@@ -248,6 +248,10 @@ fun SettingsScreen(
                 Text("  Yeni sürümü kendiliğinden indirip kur", fontSize = 14.sp)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = cfg.clipboardWatch, onCheckedChange = { v -> engine.config.update { it.copy(clipboardWatch = v) } })
+                Text("  Panodaki video bağlantısını ekleme önerisi olarak göster", fontSize = 14.sp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = cfg.remoteExtensions, onCheckedChange = { v -> engine.config.update { it.copy(remoteExtensions = v) } })
                 Text("  GitHub'dan eklenti ve site ön ayarlarını uygula", fontSize = 14.sp)
             }

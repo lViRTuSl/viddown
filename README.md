@@ -47,3 +47,10 @@ git add -A && git commit -m "v1.4.0" && git push
 Eklenti eklemek (yt-dlp `.py` eklentisi, yalnızca sizin yazdığınız/denetlediğiniz kod): `python tools/yayinla.py --plugin benim_site.py` → `plugins/` klasörüne kopyalar, SHA-256 ile `update.json`'a yazar; commit + push sonrası telefonlar alır.
 Site ön ayarı: `update.json` içindeki `presets` alanına örn. `{"hostRegex": "instagram\\.com", "options": [["--user-agent", "..."]]}` ekleyin. Yalnızca güvenli seçenekler kabul edilir (`--extractor-args`, `--user-agent`, `--add-header`, `--referer`, `--sleep-*`, `--retries`).
 Ayarlar'dan güncelleme ve eklentiler ayrı ayrı kapatılabilir.
+
+## GitHub'da derleme (Actions)
+`tools/surum_yayinla.sh 1.4.1 "Notlar"` sürümü artırır ve `v1.4.1` etiketini gönderir; `.github/workflows/build.yml`
+APK'yı GitHub'da derler (testler + depodaki anahtarla imza), Release'e yükler ve `update.json`'u günceller.
+Telefonlar bir sonraki denetimde kendini günceller. `--local` ile yerel derleme yolu da durur.
+Yakalama: Paylaş menüsü, bağlantıya dokunma (40+ site), metin seçip "ViDDoWN ile indir", panodan ekleme önerisi;
+yalnızca ses kaynakları otomatik MP3, canlı yayınlar uyarıyla atlanır.

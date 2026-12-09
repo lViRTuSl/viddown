@@ -13,7 +13,6 @@
     <application
         android:name=".App"
         android:allowBackup="false"
-       
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
@@ -42,27 +41,98 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
 
-            <!-- Tarayıcıdan YouTube bağlantısını bu uygulamayla aç -->
+            <!-- Tarayıcı/uygulamalardan video bağlantısını bu uygulamayla aç (diğer siteler için Paylaş menüsü) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
-                <data android:host="www.youtube.com" />
-                <data android:host="m.youtube.com" />
-                <data android:host="music.youtube.com" />
+                <data android:scheme="http" />
                 <data android:host="youtube.com" />
+                <data android:host="*.youtube.com" />
                 <data android:host="youtu.be" />
+                <data android:host="*.youtu.be" />
                 <data android:host="x.com" />
+                <data android:host="*.x.com" />
                 <data android:host="twitter.com" />
-                <data android:host="www.instagram.com" />
+                <data android:host="*.twitter.com" />
+                <data android:host="t.co" />
+                <data android:host="*.t.co" />
                 <data android:host="instagram.com" />
-                <data android:host="www.tiktok.com" />
-                <data android:host="vm.tiktok.com" />
-                <data android:host="www.facebook.com" />
+                <data android:host="*.instagram.com" />
+                <data android:host="tiktok.com" />
+                <data android:host="*.tiktok.com" />
+                <data android:host="facebook.com" />
+                <data android:host="*.facebook.com" />
                 <data android:host="fb.watch" />
+                <data android:host="*.fb.watch" />
+                <data android:host="fb.com" />
+                <data android:host="*.fb.com" />
                 <data android:host="vimeo.com" />
-                <data android:host="www.reddit.com" />
+                <data android:host="*.vimeo.com" />
+                <data android:host="reddit.com" />
+                <data android:host="*.reddit.com" />
+                <data android:host="redd.it" />
+                <data android:host="*.redd.it" />
+                <data android:host="twitch.tv" />
+                <data android:host="*.twitch.tv" />
+                <data android:host="dailymotion.com" />
+                <data android:host="*.dailymotion.com" />
+                <data android:host="dai.ly" />
+                <data android:host="*.dai.ly" />
+                <data android:host="soundcloud.com" />
+                <data android:host="*.soundcloud.com" />
+                <data android:host="pinterest.com" />
+                <data android:host="*.pinterest.com" />
+                <data android:host="pin.it" />
+                <data android:host="*.pin.it" />
+                <data android:host="tumblr.com" />
+                <data android:host="*.tumblr.com" />
+                <data android:host="bsky.app" />
+                <data android:host="*.bsky.app" />
+                <data android:host="threads.net" />
+                <data android:host="*.threads.net" />
+                <data android:host="threads.com" />
+                <data android:host="*.threads.com" />
+                <data android:host="vk.com" />
+                <data android:host="*.vk.com" />
+                <data android:host="ok.ru" />
+                <data android:host="*.ok.ru" />
+                <data android:host="bilibili.com" />
+                <data android:host="*.bilibili.com" />
+                <data android:host="b23.tv" />
+                <data android:host="*.b23.tv" />
+                <data android:host="streamable.com" />
+                <data android:host="*.streamable.com" />
+                <data android:host="imgur.com" />
+                <data android:host="*.imgur.com" />
+                <data android:host="linkedin.com" />
+                <data android:host="*.linkedin.com" />
+                <data android:host="snapchat.com" />
+                <data android:host="*.snapchat.com" />
+                <data android:host="kick.com" />
+                <data android:host="*.kick.com" />
+                <data android:host="rumble.com" />
+                <data android:host="*.rumble.com" />
+                <data android:host="odysee.com" />
+                <data android:host="*.odysee.com" />
+                <data android:host="bandcamp.com" />
+                <data android:host="*.bandcamp.com" />
+                <data android:host="mixcloud.com" />
+                <data android:host="*.mixcloud.com" />
+                <data android:host="ted.com" />
+                <data android:host="*.ted.com" />
+                <data android:host="kwai.com" />
+                <data android:host="*.kwai.com" />
+                <data android:host="9gag.com" />
+                <data android:host="*.9gag.com" />
+            </intent-filter>
+
+            <!-- Metin seçip "ViDDoWN ile indir" -->
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
 

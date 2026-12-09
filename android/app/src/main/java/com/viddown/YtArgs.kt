@@ -59,6 +59,8 @@ object YtArgs {
         o += YtOption("--continue")
         o += YtOption("--retries", "10")
         o += YtOption("--fragment-retries", "10")
+        o += YtOption("--extractor-retries", "3")
+        o += YtOption("--concurrent-fragments", "4")
         o += YtOption("--socket-timeout", "30")
         if (speedLimitKbps > 0) o += YtOption("--limit-rate", "${speedLimitKbps}K")
         if (item.format == MediaFormat.MP3) {

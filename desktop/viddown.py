@@ -285,6 +285,16 @@ def info_non_compat(info: dict) -> bool:
     return False
 
 
+def info_audio_only(info: dict) -> bool:
+    """Seçilen akışların hiçbirinde video yoksa True (SoundCloud, Bandcamp vb.)."""
+    fmts = info.get("requested_formats") or [info]
+    if not any("vcodec" in f for f in fmts):
+        return False
+    has_a = any(not _is_none_codec(str(f.get("acodec") or "").lower()) for f in fmts)
+    has_v = any(not _is_none_codec(str(f.get("vcodec") or "").lower()) for f in fmts)
+    return has_a and not has_v
+
+
 _SITE_NAMES = (("youtube", "YouTube"), ("twitter", "X"), ("instagram", "Instagram"), ("tiktok", "TikTok"),
                ("facebook", "Facebook"), ("reddit", "Reddit"), ("vimeo", "Vimeo"), ("twitch", "Twitch"),
                ("soundcloud", "SoundCloud"), ("dailymotion", "Dailymotion"))
@@ -995,7 +1005,7 @@ class MetaTask(QRunnable):
                             "title": e.get("title") or str(e["id"]),
                             "duration": float(e.get("duration") or 0),
                             "size": estimate_size_from_info(e), "thumb": pick_thumb(e),
-                            "site": site, "non_compat": info_non_compat(e),
+                            "site": site, "non_compat": info_non_compat(e), "audio_only": info_audio_only(e),
                         })
                 else:
                     vid = info.get("id") or ""
@@ -1009,7 +1019,7 @@ class MetaTask(QRunnable):
                         "duration": float(info.get("duration") or 0),
                         "size": estimate_size_from_info(info), "thumb": pick_thumb(info),
                         "site": site_name(info) or ("YouTube" if not self.generic else ""),
-                        "non_compat": info_non_compat(info),
+                        "non_compat": info_non_compat(info), "audio_only": info_audio_only(info),
                     })
             if not entries:
                 raise RuntimeError("Bu bağlantıda indirilebilir video bulunamadı.")
@@ -1601,18 +1611,21 @@ class MainWindow(QMainWindow):
         known = {(i.url, i.fmt, i.quality) for i in self.items.values()}
         added = dup = 0
         for e in res["entries"]:
-            if (e["url"], fmt, quality) in known:
+            efmt, equal = fmt, quality
+            if e.get("audio_only") and fmt == "MP4":   # yalnızca ses kaynağı: MP3 olarak al
+                efmt, equal = "MP3", self.config.get("mp3_quality") or quality
+            if (e["url"], efmt, equal) in known:
                 dup += 1
                 continue
             size = e["size"]
-            if fmt == "MP3":
-                size = estimate_mp3_size(e["duration"], quality)
+            if efmt == "MP3":
+                size = estimate_mp3_size(e["duration"], equal)
             item = DownloadItem(
                 id=self._next_id, url=e["url"], video_id=e["video_id"], title=e["title"],
-                duration=e["duration"], fmt=fmt, quality=quality, out_dir=out_dir, size=size,
+                duration=e["duration"], fmt=efmt, quality=equal, out_dir=out_dir, size=size,
                 status=ST_READY, site=e.get("site", ""), thumb=e.get("thumb", ""),
-                reencode=(res["fmt"] == "MP4" and bool(e.get("non_compat"))))
-            known.add((item.url, fmt, quality))
+                reencode=(efmt == "MP4" and bool(e.get("non_compat"))))
+            known.add((item.url, efmt, equal))
             self._next_id += 1
             self.items[item.id] = item
             self._add_row(item)

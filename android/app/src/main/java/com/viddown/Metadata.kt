@@ -12,6 +12,8 @@ data class VideoMeta(
     val thumb: String = "",
     val site: String = "",
     val nonCompat: Boolean = false,  // seçilen biçim H.264/AAC değil
+    val audioOnly: Boolean = false,  // video akışı yok (yalnızca ses kaynağı)
+    val live: Boolean = false,
 )
 
 data class PlaylistEntry(
@@ -23,6 +25,7 @@ data class PlaylistEntry(
     val size: Long = 0L,
     val streams: Int = 2,
     val nonCompat: Boolean = false,
+    val audioOnly: Boolean = false,
 )
 data class PlaylistMeta(val title: String, val entries: List<PlaylistEntry>, val site: String = "")
 
@@ -111,6 +114,18 @@ object MetadataParser {
         return false
     }
 
+    /** Seçilen biçimlerin hiçbirinde video yoksa true (ör. SoundCloud, Bandcamp). */
+    fun audioOnly(o: JSONObject): Boolean {
+        val rf = o.optJSONArray("requested_formats")
+        val list = ArrayList<JSONObject>()
+        if (rf != null && rf.length() > 0) { for (i in 0 until rf.length()) rf.optJSONObject(i)?.let { list += it } } else list += o
+        val a = list.any { !none(str(it, "acodec").lowercase()) }
+        val v = list.any { !none(str(it, "vcodec").lowercase()) }
+        // vcodec bilgisi hiç yoksa (genel çıkarıcı) güvenli tarafta kal: video varsay
+        val known = list.any { it.has("vcodec") }
+        return known && a && !v
+    }
+
     private fun sizeAndStreams(o: JSONObject): Pair<Long, Int> {
         val rf = o.optJSONArray("requested_formats")
         var size = 0L
@@ -130,7 +145,7 @@ object MetadataParser {
         val title = str(o, "title").ifBlank { id }
         val (size, streams) = sizeAndStreams(o)
         val url = originalUrl.ifEmpty { str(o, "webpage_url") }
-        return VideoMeta(id, title, duration(o), size, streams, url, thumbOf(o), siteName(o), nonCompat(o))
+        return VideoMeta(id, title, duration(o), size, streams, url, thumbOf(o), siteName(o), nonCompat(o), audioOnly(o), o.optBoolean("is_live", false))
     }
 
     private fun parsePlaylist(o: JSONObject, originalUrl: String): PlaylistMeta {
@@ -152,6 +167,7 @@ object MetadataParser {
                     size = size,
                     streams = if (e.optJSONArray("requested_formats") != null) streams else 2,
                     nonCompat = if (e.has("vcodec") || e.has("requested_formats")) nonCompat(e) else false,
+                    audioOnly = audioOnly(e),
                 )
             }
         }

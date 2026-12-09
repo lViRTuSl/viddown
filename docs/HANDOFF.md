@@ -101,3 +101,8 @@ Türkçe konuş; kısa ve öz yanıt, az adım/araç çağrısı; dosyaların ta
 2. SDK/JDK kur, `android/local.properties` yaz.
 3. `./gradlew :app:testDebugUnitTest` ile ortamı doğrula.
 4. Değişiklik → test → `tools/surum_yayinla.sh <sürüm> "<not>"`.
+
+## v1.4.0 notları
+- Yayın artık GitHub Actions ile (etiket `v*`); `tools/surum_yayinla.sh` etiket akışını kullanır, `--local` yedek yoldur. Release APK'sı `update.json` apkUrl'sinde (github.com/.../releases/download/...).
+- Yeni: `audioOnly`/`live` (Metadata), PROCESS_TEXT + geniş VIEW host listesi, pano izleme (`clipboardWatch`), yt-dlp `--concurrent-fragments 4`. Masaüstünde `info_audio_only`.
+- Workflow dosyasını itmek için token'da `workflow` yetkisi gerekebilir.

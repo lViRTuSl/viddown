@@ -89,6 +89,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import coil.compose.AsyncImage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -120,6 +121,29 @@ fun AppRoot(engine: DownloadEngine, incoming: MutableStateFlow<String?>) {
     LaunchedEffect(cfg.defaultFormat, cfg.mp3Quality, cfg.mp4Quality) {
         formatName = cfg.defaultFormat.name
         quality = cfg.qualityFor(cfg.defaultFormat)
+    }
+
+    // Panoda yeni bir video bağlantısı varsa ekleme öner (Android yalnızca öndeki uygulamanın panoyu okumasına izin verir).
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    var lastClip by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(lifecycleOwner, cfg.clipboardWatch) {
+        if (!cfg.clipboardWatch) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            kotlinx.coroutines.delay(600)
+            val cb = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val clip = runCatching {
+                cb.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString().orEmpty()
+            }.getOrDefault("")
+            val urls = extractUrls(clip).filter { classifyUrl(it).kind != UrlKind.INVALID }
+            if (urls.isNotEmpty() && clip != lastClip && text.isBlank()) {
+                lastClip = clip
+                val res = snackbar.showSnackbar(
+                    "Panoda video bağlantısı var: ${urls.first().take(48)}", actionLabel = "Ekle",
+                    withDismissAction = true, duration = SnackbarDuration.Long,
+                )
+                if (res == androidx.compose.material3.SnackbarResult.ActionPerformed) incoming.value = clip
+            }
+        }
     }
 
     // Hazır öğeler, üstte seçili biçim/kaliteyle güncellenir (indirme başlamaz).
