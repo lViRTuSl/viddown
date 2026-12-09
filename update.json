@@ -1,10 +1,10 @@
 {
   "app": {
-    "versionCode": 6,
-    "versionName": "1.4.0",
-    "notes": "Daha çok site ve uygulamadan yakalama: Paylaş/Aç/metin seçme, panodan ekleme, yalnızca ses kaynakları MP3, canlı yayın uyarısı, daha dayanıklı indirme.",
-    "apkUrl": "https://raw.githubusercontent.com/lViRTuSl/viddown/main/releases/ViDDoWN-v1.4.0.apk",
-    "sha256": "7e11eff5425d99b65f959258723493ad3a46867de92e502c1a07f72da3b586bf"
+    "versionCode": 7,
+    "versionName": "1.4.1",
+    "notes": "Actions: hazır runner SDK'sını kullan",
+    "apkUrl": "https://github.com/lViRTuSl/viddown/releases/download/v1.4.1/ViDDoWN-v1.4.1.apk",
+    "sha256": "5cd0c63f2952f6fec5a91a767e4e49a407675e4d3d016f989a03973e6e8bbe5f"
   },
   "plugins": [],
   "presets": [],
