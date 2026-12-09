@@ -54,6 +54,9 @@ jobs:
         with: { python-version: '3.12' }
       - name: Derle (PyInstaller)
         shell: bash
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: utf-8
         run: |
           git pull --rebase origin main
           NAME=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
