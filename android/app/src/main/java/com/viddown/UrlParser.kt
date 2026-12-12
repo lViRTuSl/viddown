@@ -80,6 +80,12 @@ fun classifyUrl(url: String): ParsedUrl {
     return ParsedUrl(UrlKind.OTHER)
 }
 
+private val SUNO_RE = Regex("https?://(?:www\\.)?suno\\.com/song/([0-9a-fA-F-]{36})", RegexOption.IGNORE_CASE)
+
+/** yt-dlp'nin desteklemediği siteler için doğrudan medya adresi (Suno: herkese açık mp3). */
+fun directUrl(url: String): String =
+    SUNO_RE.find(url)?.let { "https://cdn1.suno.ai/${it.groupValues[1].lowercase()}.mp3" } ?: url
+
 private val FIND_URLS = Regex(
     "(?:https?://\\S+)|(?:(?:www\\.|m\\.|music\\.)?(?:youtube\\.com|youtu\\.be)/\\S+)",
     RegexOption.IGNORE_CASE,

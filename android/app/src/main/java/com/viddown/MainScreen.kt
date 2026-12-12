@@ -179,7 +179,7 @@ fun AppRoot(engine: DownloadEngine, incoming: MutableStateFlow<String?>) {
                 UrlKind.VIDEO -> engine.resolveAndAdd(p.videoUrl(), false, fmt, quality)
                 UrlKind.PLAYLIST -> engine.resolveAndAdd(p.playlistUrl(), true, fmt, quality)
                 UrlKind.BOTH -> choices.add(PendingChoice(p, fmt, quality))
-                UrlKind.OTHER -> engine.resolveAndAdd(u, false, fmt, quality, generic = true)
+                UrlKind.OTHER -> engine.resolveAndAdd(directUrl(u), false, fmt, quality, generic = true)
             }
         }
         if (invalid.isNotEmpty()) {
