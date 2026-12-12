@@ -1,10 +1,10 @@
 {
   "app": {
-    "versionCode": 10,
-    "versionName": "1.4.4",
-    "notes": "v1.4.4: Suno desteği kaldırıldı, küçük düzeltmeler",
-    "apkUrl": "https://github.com/lViRTuSl/viddown/releases/download/v1.4.4/ViDDoWN-v1.4.4.apk",
-    "sha256": "3855d5cfc3f87e334d9cf27e10d0f356f6ddf3b3cc3aef3bbebb294882dc21d0"
+    "versionCode": 11,
+    "versionName": "1.5.0",
+    "notes": "v1.5.0: Desteklenen siteler penceresi, tarayıcıdan yakalama, canlı yayın kaydı, gallery-dl yedeği (Windows)",
+    "apkUrl": "https://github.com/lViRTuSl/viddown/releases/download/v1.5.0/ViDDoWN-v1.5.0.apk",
+    "sha256": "6585f8a33041d27ee44aed1e866e42c7e42f85c02309b426f8150e9af37e889d"
   },
   "plugins": [],
   "presets": [],
