@@ -48,8 +48,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:scheme="http" />
-                <data android:host="suno.com" />
-                <data android:host="*.suno.com" />
                 <data android:host="youtube.com" />
                 <data android:host="*.youtube.com" />
                 <data android:host="youtu.be" />

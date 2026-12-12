@@ -390,15 +390,6 @@ def parse_youtube_url(url: str):
     return "invalid", None, None
 
 
-_SUNO_RE = re.compile(r"https?://(?:www\.)?suno\.com/song/([0-9a-fA-F-]{36})", re.I)
-
-
-def direct_url(url: str) -> str:
-    """yt-dlp'nin desteklemediği siteler için doğrudan medya adresi (Suno: herkese açık mp3)."""
-    m = _SUNO_RE.search(url)
-    return f"https://cdn1.suno.ai/{m.group(1).lower()}.mp3" if m else url
-
-
 def classify_url(url: str):
     """
     Her site için sınıflandırma. YouTube: parse_youtube_url sonucu; diğer tüm http(s)
@@ -1661,8 +1652,6 @@ class MainWindow(QMainWindow):
         kind, vid, lid = classify_url(url)
         if kind == "invalid":
             return False
-        if kind == "other":
-            url = direct_url(url)
         generic = kind == "other"
         is_playlist = kind == "playlist"
         if kind == "both":

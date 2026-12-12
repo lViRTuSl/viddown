@@ -86,11 +86,3 @@ class RemoteTests {
         assertTrue(RemoteParser.optionsFor(m, "bozuk").isEmpty())
     }
 }
-
-class SunoTests {
-    @org.junit.Test fun sunoDirect() {
-        val u = "https://suno.com/song/474b9a51-5f95-486e-96af-68da3a5964ea?sh=HqvUpRjlCtJ6dmN4"
-        org.junit.Assert.assertEquals("https://cdn1.suno.ai/474b9a51-5f95-486e-96af-68da3a5964ea.mp3", directUrl(u))
-        org.junit.Assert.assertEquals("https://x.com/a", directUrl("https://x.com/a"))
-    }
-}
