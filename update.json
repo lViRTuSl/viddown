@@ -1,10 +1,10 @@
 {
   "app": {
-    "versionCode": 9,
-    "versionName": "1.4.3",
-    "notes": "v1.4.3: Suno şarkı bağlantıları otomatik mp3'e çevrilir",
-    "apkUrl": "https://github.com/lViRTuSl/viddown/releases/download/v1.4.3/ViDDoWN-v1.4.3.apk",
-    "sha256": "87587e4c708395134a90424303f8b7d3b823fbd56b81175141fbd5e0bd468118"
+    "versionCode": 10,
+    "versionName": "1.4.4",
+    "notes": "v1.4.4: Suno desteği kaldırıldı, küçük düzeltmeler",
+    "apkUrl": "https://github.com/lViRTuSl/viddown/releases/download/v1.4.4/ViDDoWN-v1.4.4.apk",
+    "sha256": "3855d5cfc3f87e334d9cf27e10d0f356f6ddf3b3cc3aef3bbebb294882dc21d0"
   },
   "plugins": [],
   "presets": [],
