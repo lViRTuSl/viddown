@@ -111,7 +111,8 @@ fun AppRoot(engine: DownloadEngine, incoming: MutableStateFlow<String?>) {
     val upState by engine.updater.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
 
-    var screen by rememberSaveable { mutableIntStateOf(0) }          // 0 = ana, 1 = ayarlar
+    var screen by rememberSaveable { mutableIntStateOf(0) }          // 0 = ana, 1 = ayarlar, 2 = tarayıcıdan yakala
+    var showSites by remember { mutableStateOf(cfg.sitesHiddenFor != BuildConfig.VERSION_NAME) }
     var text by rememberSaveable { mutableStateOf("") }
     var formatName by rememberSaveable { mutableStateOf(cfg.defaultFormat.name) }
     var quality by rememberSaveable { mutableStateOf(cfg.qualityFor(cfg.defaultFormat)) }
@@ -217,6 +218,18 @@ fun AppRoot(engine: DownloadEngine, incoming: MutableStateFlow<String?>) {
         )
     }
 
+    if (showSites) {
+        SupportedSitesDialog(onClose = { hide ->
+            showSites = false
+            if (hide) engine.config.update { it.copy(sitesHiddenFor = BuildConfig.VERSION_NAME) }
+        })
+    }
+
+    if (screen == 2) {
+        SniffScreen(engine, cfg, onBack = { screen = 0 })
+        return
+    }
+
     if (screen == 1) {
         SettingsScreen(engine, cfg, ytVersion, updating, snackbar, onBack = { screen = 0 })
         return
@@ -236,6 +249,8 @@ fun AppRoot(engine: DownloadEngine, incoming: MutableStateFlow<String?>) {
                     Box {
                         IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menü") }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(text = { Text("Tarayıcıdan yakala (diğer siteler)") }, onClick = { menuOpen = false; screen = 2 })
+                            DropdownMenuItem(text = { Text("Desteklenen siteler") }, onClick = { menuOpen = false; showSites = true })
                             DropdownMenuItem(text = { Text("Tümünü Başlat (durdurulan/hazır)") }, onClick = { menuOpen = false; engine.startAll() })
                             DropdownMenuItem(text = { Text("Tümünü Durdur") }, onClick = { menuOpen = false; engine.stopAll() })
                             DropdownMenuItem(text = { Text("Hataları Yeniden Dene") }, onClick = { menuOpen = false; engine.retryFailed() })

@@ -20,7 +20,7 @@ SCRIPT = os.path.join(BASE, "viddown.py")
 APP_NAME = "ViDDoWN"
 OUT_DIR = os.path.join(BASE, "derlenmis")
 ICON = os.path.join(BASE, "icon.ico")          # varsa otomatik kullanılır (isteğe bağlı)
-REQUIRED = ["pyinstaller", "PyQt6", "yt-dlp"]
+REQUIRED = ["pyinstaller", "PyQt6", "yt-dlp", "gallery-dl"]
 
 
 def fail(msg: str) -> None:
@@ -57,6 +57,7 @@ def main() -> None:
         "--distpath", OUT_DIR,
         "--workpath", os.path.join(work, "build"),
         "--specpath", work,
+        "--collect-all", "gallery_dl",
         "--collect-all", "yt_dlp",          # yt-dlp'nin tüm çıkarıcıları dinamik yüklenir
         "--exclude-module", "tkinter",      # derlenen sürümde gerekmez
     ]

@@ -216,6 +216,39 @@ class DownloadEngine(private val app: Application) {
         say("Çerez dosyası kaldırıldı.")
     }
 
+    // ------------------------------------------------------------------------ tarayıcıdan yakalanan akışlar
+    private val sniffFile = File(app.filesDir, "yakalama.json")
+    private val sniffOpts: ConcurrentHashMap<String, List<YtOption>> by lazy {
+        val m = ConcurrentHashMap<String, List<YtOption>>()
+        runCatching {
+            val o = org.json.JSONObject(sniffFile.readText())
+            for (k in o.keys()) {
+                val a = o.getJSONArray(k)
+                m[k] = (0 until a.length()).map { i -> a.getJSONArray(i).let { YtOption(it.getString(0), it.optString(1).ifEmpty { null }) } }
+            }
+        }
+        m
+    }
+
+    private fun sniffOptions(url: String): List<YtOption> = sniffOpts[url].orEmpty()
+
+    /** Uygulama içi tarayıcıda yakalanan medya akışını (m3u8/mp4/mp3…) sayfa bilgileriyle kuyruğa ekler. */
+    fun addSniffed(mediaUrl: String, pageUrl: String, cookie: String, userAgent: String, format: MediaFormat, quality: String) {
+        val o = ArrayList<YtOption>()
+        if (pageUrl.startsWith("http")) o += YtOption("--referer", pageUrl)
+        if (userAgent.isNotBlank()) o += YtOption("--user-agent", userAgent)
+        if (cookie.isNotBlank()) o += YtOption("--add-header", "Cookie:$cookie")
+        sniffOpts[mediaUrl] = o
+        runCatching {
+            val j = org.json.JSONObject()
+            sniffOpts.entries.toList().takeLast(200).forEach { (k, v) ->
+                j.put(k, org.json.JSONArray(v.map { opt -> org.json.JSONArray().put(opt.name).put(opt.value ?: "") }))
+            }
+            sniffFile.writeText(j.toString())
+        }
+        resolveAndAdd(mediaUrl, false, format, quality, generic = true)
+    }
+
     private fun cookieOptions(): List<YtOption> =
         if (_hasCookies.value && cookiesFile.isFile) listOf(YtOption("--cookies", cookiesFile.absolutePath)) else emptyList()
 
@@ -224,7 +257,7 @@ class DownloadEngine(private val app: Application) {
         val compat = config.state.value.compatMp4
         fun run(opts: List<YtOption>): String {
             val r = YoutubeDLRequest(url)
-            (opts + cookieOptions() + updater.extraOptions(url)).forEach { r.add(it) }
+            (opts + cookieOptions() + sniffOptions(url) + updater.extraOptions(url)).forEach { r.add(it) }
             return yt.execute(r, null, false, null).out
         }
         if (isPlaylist) return MetadataParser.parse(run(YtArgs.probePlaylistOptions()), url)
@@ -270,8 +303,8 @@ class DownloadEngine(private val app: Application) {
         when (probe) {
             is Probe.Video -> probe.meta.let {
                 val url = if (generic) it.url else "https://www.youtube.com/watch?v=${it.id}"
-                if (it.live) throw IllegalStateException("Canlı yayınlar indirilemez. Yayın bitince kayıttan tekrar deneyin.")
-                make(it.id, url, it.title, it.duration, it.size, it.streams, null, it.thumb, if (generic) it.site else "YouTube", it.nonCompat, it.audioOnly)
+                // Canlı yayın: yayın bitene (veya Durdur'a basılana) kadar kaydedilir.
+                make(it.id, url, if (it.live) "🔴 Canlı: ${it.title}" else it.title, it.duration, it.size, it.streams, null, it.thumb, if (generic) it.site else "YouTube", it.nonCompat, it.audioOnly)
             }
             is Probe.Playlist -> {
                 if (probe.meta.entries.isEmpty()) throw IllegalStateException("Bu bağlantıda indirilebilir video bulunamadı.")
@@ -350,7 +383,7 @@ class DownloadEngine(private val app: Application) {
         val tmp = File(tempRoot, id.toString()).also { it.mkdirs() }
 
         val req = YoutubeDLRequest(item.url)
-        (YtArgs.downloadOptions(item, tmp.absolutePath, cfg.speedLimitKbps, cfg.compatMp4) + cookieOptions() + updater.extraOptions(item.url)).forEach { req.add(it) }
+        (YtArgs.downloadOptions(item, tmp.absolutePath, cfg.speedLimitKbps, cfg.compatMp4) + cookieOptions() + sniffOptions(item.url) + updater.extraOptions(item.url)).forEach { req.add(it) }
         val tracker = ProgressTracker(item.size, item.streams)
         var lastEmit = 0L
         val yt = YoutubeDL.getInstance()

@@ -107,3 +107,4 @@ Türkçe konuş; kısa ve öz yanıt, az adım/araç çağrısı; dosyaların ta
 - Yeni: `audioOnly`/`live` (Metadata), PROCESS_TEXT + geniş VIEW host listesi, pano izleme (`clipboardWatch`), yt-dlp `--concurrent-fragments 4`. Masaüstünde `info_audio_only`.
 - Workflow dosyasını itmek için token'da `workflow` yetkisi gerekebilir.
 - Windows: workflow'daki 'windows' işi exe derler; masaüstü AppUpdater (viddown.py) update.json 'desktop' alanından kendini günceller (APP_VERSION CI'da sed ile ayarlanır).
+- v1.5.0: SitesDialog (Android: SitesDialog.kt, masaüstü: SitesDialog), SniffScreen.kt + Engine.addSniffed (yakalama.json), canlı kayıt, masaüstü gallery-dl yedeği (MetaTask→gallery, DownloadWorker._run_gallery). Android gallery-dl ve masaüstü sniffer (QtWebEngine ağır) yapılmadı.

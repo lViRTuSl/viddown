@@ -58,3 +58,9 @@ yalnızca ses kaynakları otomatik MP3, canlı yayınlar uyarıyla atlanır.
 ### Windows (.exe) otomatik derleme ve güncelleme
 Aynı sürüm akışında GitHub (windows-latest) `ViDDoWN.exe`'yi PyInstaller ile derler, Release'e yükler ve `update.json` → `desktop` alanını (sürüm, URL, SHA-256) günceller.
 Derlenmiş uygulama açılışta ve 6 saatte bir kontrol eder; yeni sürümü indirir, hash'ini doğrular, indirme yoksa kendini kapatıp değiştirir ve yeniden başlatır. İlk kurulum için Release'den `ViDDoWN.exe` indirilir.
+
+## v1.5.0: daha çok site
+- Açılışta "Desteklenen siteler ve uygulamalar" penceresi; "Bir daha gösterme" işaretlenirse güncellemeye kadar gizlenir.
+- Android: Menü → "Tarayıcıdan yakala": listede olmayan sitede videoyu oynat, ağdaki HLS/DASH/MP4/MP3 akışı yakalanıp indirilir (referer/çerez/UA ile).
+- Canlı yayınlar artık kaydedilir (yayın bitene veya Durdur'a kadar).
+- Masaüstü: yt-dlp desteklemeyen fotoğraf/albüm bağlantıları gallery-dl ile indirilir (yedek yol; yt-dlp akışı değişmedi). Android'de gallery-dl yok (cihazda denenemediği için eklenmedi).

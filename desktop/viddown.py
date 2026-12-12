@@ -679,6 +679,7 @@ DEFAULT_CONFIG = {
     "ffmpeg_asked": False,
     "compat_mp4": True,         # MP4'leri H.264 + AAC (her cihazda oynar) kaydet
     "cookies_path": "",         # giriş gerektiren siteler için cookies.txt
+    "sites_hidden_for": "",     # "desteklenen siteler" penceresi bu sürüm için gizlendi
 }
 
 
@@ -803,7 +804,7 @@ class DownloadWorker(QThread):
     def __init__(self, item_id: int, url: str, fmt: str, quality: str,
                  out_dir: str, ratelimit_bps: int, ffmpeg_dir: Optional[str],
                  compat: bool = True, reencode: bool = False, cookies: str = "",
-                 parent: Optional[QObject] = None):
+                 gallery: bool = False, parent: Optional[QObject] = None):
         super().__init__(parent)
         self.item_id = item_id
         self.url = url
@@ -814,6 +815,7 @@ class DownloadWorker(QThread):
         self.compat = compat
         self.reencode = reencode
         self.cookies = cookies
+        self.gallery = gallery
         self._rate = ratelimit_bps
         self._cancel = threading.Event()
         self._ydl: Optional[yt_dlp.YoutubeDL] = None
@@ -937,6 +939,34 @@ class DownloadWorker(QThread):
         except Exception:
             return ""
 
+    def _run_gallery(self) -> None:
+        """yt-dlp'nin desteklemediği fotoğraf/albüm bağlantıları: gallery-dl ile indirir."""
+        from gallery_dl import config as gcfg, job as gjob
+        started = time.time()
+        gcfg.clear()
+        gcfg.set((), "base-directory", self.out_dir)
+        gcfg.set(("extractor",), "directory", [])        # dosyalar doğrudan hedef klasöre
+        gcfg.set(("extractor",), "filename", "{filename}.{extension}")
+        gcfg.set(("output",), "mode", "null")
+        if self.cookies and os.path.isfile(self.cookies):
+            gcfg.set(("extractor",), "cookies", self.cookies)
+        self.progress.emit(self.item_id, 5.0, 0.0, 0.0, 0.0)
+        status = gjob.DownloadJob(self.url).run()
+        files = []
+        for root, _d, names in os.walk(self.out_dir):
+            for n in names:
+                fp = os.path.join(root, n)
+                if os.path.getmtime(fp) >= started - 2:
+                    files.append(fp)
+        if self._cancel.is_set():
+            self.stopped.emit(self.item_id)
+        elif not files:
+            self.failed.emit(self.item_id, "gallery-dl: indirilecek dosya bulunamadı"
+                                           + (f" (kod {status})." if status else "."))
+        else:
+            self.progress.emit(self.item_id, 100.0, 0.0, 0.0, 0.0)
+            self.completed.emit(self.item_id, sorted(files)[0])
+
     # -- ana iş parçacığı ------------------------------------------------------------
     def run(self) -> None:
         try:
@@ -945,6 +975,9 @@ class DownloadWorker(QThread):
                                                "Ayarlar'dan FFmpeg'i otomatik indirebilirsiniz.")
                 return
             os.makedirs(self.out_dir, exist_ok=True)
+            if self.gallery:
+                self._run_gallery()
+                return
             with yt_dlp.YoutubeDL(self._build_opts()) as ydl:
                 self._ydl = ydl
                 info = ydl.extract_info(self.url, download=True)
@@ -973,6 +1006,15 @@ class DownloadWorker(QThread):
 # -----------------------------------------------------------------------------
 # Metadata ve küçük resim çözümleyiciler (QThreadPool + QRunnable)
 # -----------------------------------------------------------------------------
+def gallery_supported(url: str) -> bool:
+    """gallery-dl bu bağlantıyı tanıyor mu? (kurulu değilse False; yt-dlp akışını asla bozmaz)"""
+    try:
+        from gallery_dl import extractor as _gx
+        return _gx.find(url) is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
 class MetaSignals(QObject):
     result = pyqtSignal(object)
     error = pyqtSignal(str, str)   # url, mesaj
@@ -1080,6 +1122,19 @@ class MetaTask(QRunnable):
                 "fmt": self.fmt, "quality": self.quality, "generic": self.generic,
             })
         except Exception as exc:  # noqa: BLE001
+            msg = str(exc).lower()
+            if (not self.is_playlist and ("unsupported url" in msg or "no video formats" in msg
+                                          or "no video could be found" in msg) and gallery_supported(self.url)):
+                host = (urlparse(self.url).hostname or "").replace("www.", "")
+                tail = urlparse(self.url).path.rstrip("/").split("/")[-1] or host
+                self.signals.result.emit({
+                    "source": self.url, "is_playlist": False, "playlist_title": "",
+                    "entries": [{"video_id": tail, "url": self.url, "title": f"{host} · {tail}",
+                                 "duration": 0.0, "size": 0.0, "thumb": "", "site": host,
+                                 "non_compat": False, "audio_only": False, "gallery": True}],
+                    "fmt": self.fmt, "quality": self.quality, "generic": True,
+                })
+                return
             self.signals.error.emit(self.url, clean_error(exc))
 
 
@@ -1408,11 +1463,43 @@ class DownloadItem:
     site: str = ""
     thumb: str = ""
     reencode: bool = False
+    gallery: bool = False       # yt-dlp desteklemiyor: gallery-dl ile (fotoğraf/albüm) indirilir
 
 
 COL_ID, COL_TITLE, COL_SITE, COL_FMT, COL_SIZE, COL_PROG, COL_SPEED, COL_ETA, COL_STATUS = range(9)
 HEADERS = ["ID", "Başlık", "Site", "Format/Kalite", "Boyut", "İlerleme", "Hız",
            "Kalan Süre (ETA)", "Durum"]
+
+
+SITE_GROUPS = [
+    ("Video ve sosyal medya", "YouTube · X (Twitter) · Instagram · TikTok · Facebook · Reddit · Vimeo · Dailymotion · "
+     "Twitch · Pinterest · Tumblr · Bluesky · Threads · LinkedIn · Snapchat · VK · OK.ru · Bilibili · Rumble · Kick · "
+     "Odysee · Streamable · Imgur · 9GAG"),
+    ("Müzik ve ses", "SoundCloud · Bandcamp · Mixcloud · Audiomack · YouTube Music (yalnızca ses kaynakları otomatik MP3)"),
+    ("Canlı yayın kaydı", "Twitch · YouTube · Kick ve benzeri canlı yayınlar (yayın bitene kadar kaydeder)"),
+    ("Fotoğraf ve albüm (gallery-dl)", "Pixiv · DeviantArt · ArtStation · Flickr · Danbooru · Imgur albümleri ve "
+     "yt-dlp'nin desteklemediği 300+ galeri sitesi"),
+    ("Haber, TV ve diğerleri", "TED · BBC · CNN · ARTE · NBC ve yt-dlp'nin desteklediği 1000+ site"),
+]
+
+
+class SitesDialog(QDialog):
+    """Açılışta bilgi amaçlı: desteklenen siteler ve uygulamalar."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Desteklenen siteler ve uygulamalar")
+        lay = QVBoxLayout(self)
+        html = "".join(f"<p><b>{t}</b><br>{b}</p>" for t, b in SITE_GROUPS)
+        lab = QLabel(html)
+        lab.setWordWrap(True)
+        lab.setMinimumWidth(520)
+        lay.addWidget(lab)
+        self.chk = QCheckBox("Bir daha gösterme (güncellemeden sonra yine gösterilir)")
+        lay.addWidget(self.chk)
+        ok = QPushButton("Tamam")
+        ok.clicked.connect(self.accept)
+        lay.addWidget(ok)
 
 
 class MainWindow(QMainWindow):
@@ -1444,6 +1531,15 @@ class MainWindow(QMainWindow):
         self._upd_timer.timeout.connect(self._check_app_update)
         self._upd_timer.start(6 * 3600 * 1000)
         QTimer.singleShot(3000, self._check_app_update)
+        if self.config.get("sites_hidden_for") != APP_VERSION:
+            QTimer.singleShot(900, self._show_sites)
+
+    def _show_sites(self) -> None:
+        dlg = SitesDialog(self)
+        dlg.exec()
+        if dlg.chk.isChecked():
+            self.config.update({"sites_hidden_for": APP_VERSION})
+            self.config.save()
 
     # ------------------------------------------------------------------ uygulama güncelleme
     def _check_app_update(self) -> None:
@@ -1711,7 +1807,7 @@ class MainWindow(QMainWindow):
                 id=self._next_id, url=e["url"], video_id=e["video_id"], title=e["title"],
                 duration=e["duration"], fmt=efmt, quality=equal, out_dir=out_dir, size=size,
                 status=ST_READY, site=e.get("site", ""), thumb=e.get("thumb", ""),
-                reencode=(efmt == "MP4" and bool(e.get("non_compat"))))
+                reencode=(efmt == "MP4" and bool(e.get("non_compat"))), gallery=bool(e.get("gallery")))
             known.add((item.url, efmt, equal))
             self._next_id += 1
             self.items[item.id] = item
@@ -1823,7 +1919,7 @@ class MainWindow(QMainWindow):
         worker = DownloadWorker(item.id, item.url, item.fmt, item.quality, item.out_dir,
                                 self._ratelimit_bps(), self._ffmpeg_dir(),
                                 compat=bool(self.config.get("compat_mp4")), reencode=item.reencode,
-                                cookies=self.config.get("cookies_path"))
+                                cookies=self.config.get("cookies_path"), gallery=item.gallery)
         worker.progress.connect(self._on_progress)
         worker.state.connect(self._on_state)
         worker.completed.connect(self._on_completed)

@@ -61,7 +61,7 @@ jobs:
           git pull --rebase origin main
           NAME=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
           sed -i "s/^APP_VERSION = \"[^\"]*\"/APP_VERSION = \"$NAME\"/" desktop/viddown.py
-          python -m pip install --upgrade pip pyinstaller PyQt6 yt-dlp
+          python -m pip install --upgrade pip pyinstaller PyQt6 yt-dlp gallery-dl
           python desktop/derle.py
           mkdir out && cp desktop/derlenmis/*.exe out/ViDDoWN.exe
           echo "NAME=$NAME" >> $GITHUB_ENV

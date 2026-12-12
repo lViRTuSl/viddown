@@ -32,6 +32,8 @@ data class Config(
     val autoInstallApp: Boolean = true,
     /** Panoya kopyalanan video bağlantısını uygulama açılınca ekleme önerisi olarak göster. */
     val clipboardWatch: Boolean = true,
+    /** "Desteklenen siteler" penceresi bu sürüm için gizlendi (güncellemeden sonra yine gösterilir). */
+    val sitesHiddenFor: String = "",
 ) {
     fun sanitized(): Config = copy(
         mp3Quality = if (mp3Quality in MP3_QUALITIES) mp3Quality else "192k",
@@ -92,6 +94,7 @@ class ConfigManager(private val file: File) {
             put("last_app_check", c.lastAppCheck)
             put("auto_install_app", c.autoInstallApp)
             put("clipboard_watch", c.clipboardWatch)
+            put("sites_hidden_for", c.sitesHiddenFor)
             put("last_update_check", c.lastUpdateCheck)
         }.toString(2)
 
@@ -113,6 +116,7 @@ class ConfigManager(private val file: File) {
                 lastAppCheck = o.optLong("last_app_check", d.lastAppCheck),
                 autoInstallApp = o.optBoolean("auto_install_app", d.autoInstallApp),
                 clipboardWatch = o.optBoolean("clipboard_watch", d.clipboardWatch),
+                sitesHiddenFor = o.optString("sites_hidden_for", d.sitesHiddenFor),
                 lastUpdateCheck = o.optLong("last_update_check", d.lastUpdateCheck),
             ).sanitized()
         }
