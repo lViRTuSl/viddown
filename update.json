@@ -1,10 +1,10 @@
 {
   "app": {
-    "versionCode": 8,
-    "versionName": "1.4.2",
-    "notes": "Actions: Windows derlemesinde UTF-8",
-    "apkUrl": "https://github.com/lViRTuSl/viddown/releases/download/v1.4.2/ViDDoWN-v1.4.2.apk",
-    "sha256": "5d2408eab38e8c555de3813fe3bcc7e44eccf211be076d6de580950bde9ae41c"
+    "versionCode": 9,
+    "versionName": "1.4.3",
+    "notes": "v1.4.3: Suno şarkı bağlantıları otomatik mp3'e çevrilir",
+    "apkUrl": "https://github.com/lViRTuSl/viddown/releases/download/v1.4.3/ViDDoWN-v1.4.3.apk",
+    "sha256": "87587e4c708395134a90424303f8b7d3b823fbd56b81175141fbd5e0bd468118"
   },
   "plugins": [],
   "presets": [],
