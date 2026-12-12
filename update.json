@@ -10,8 +10,8 @@
   "presets": [],
   "message": "",
   "desktop": {
-    "version": "1.4.2",
-    "sha256": "396db1e9646274cd1a7ff047ee80b5a45443886ec820377450b04853598dae91",
-    "url": "https://github.com/lViRTuSl/viddown/releases/download/v1.4.2/ViDDoWN.exe"
+    "version": "1.4.3",
+    "sha256": "bed9571b49247fe097da4381dca7096650721d95427f731663730bc456817abe",
+    "url": "https://github.com/lViRTuSl/viddown/releases/download/v1.4.3/ViDDoWN.exe"
   }
 }
