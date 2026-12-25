@@ -24,7 +24,7 @@ tools/surum_yayinla.sh     tek komut: sürüm artır → test → imzalı derle 
 desktop/viddown.py         masaüstü uygulaması (tek dosya, 2039 satır)
 desktop/derle.py, derle.bat PyInstaller ile tek dosya .exe
 android/                   Gradle projesi (Kotlin 2.2.21, AGP 8.13.2, Gradle 8.14.3, JDK 17+, compileSdk 36, minSdk 29, targetSdk 35, arm64-v8a)
-android/keystore/          sabit imza anahtarı + signing.properties (bilerek depoda)
+android/imza/              beklenen imza parmak izleri (gizli değildir)
 docs/HANDOFF.md            bu belge
 ```
 Android kaynakları (`android/app/src/main/java/com/viddown/`):
@@ -66,7 +66,7 @@ YtArgs.kt (99 satır)
 - Manifest: `https://raw.githubusercontent.com/lViRTuSl/viddown/main/update.json`: `app{versionCode,versionName,apkUrl,sha256,notes}`, `plugins[{name,url,sha256}]`, `presets[{hostRegex,options[[opt,val]]}]`, `message`.
 - Açılışta ≤6 saatte bir denetim. Yeni `versionCode` varsa APK indirilir, **SHA-256 doğrulanır**, PackageInstaller oturumuyla kurulur (`REQUEST_INSTALL_PACKAGES`, ilk seferde "bilinmeyen uygulamalar" izni). İndirme yokken ve izin varsa otomatik; aksi halde UI'da "Güncelle". Kullanıcı onayı gerekirse InstallReceiver bildirim bırakır.
 - Eklentiler: yt-dlp `.py` eklentileri `filesDir/eklentiler/<ad>/yt_dlp_plugins/extractor/<ad>.py` olarak yazılır, `--plugin-dirs` ile verilir (yerelde yt-dlp ile doğrulandı). Ön ayarlarda yalnızca izinli seçenekler: `--extractor-args --user-agent --add-header --referer --sleep-requests --sleep-interval --max-sleep-interval --retries`.
-- **İmza:** Android, aynı anahtar olmadan güncellemeyi reddeder. Anahtar `android/keystore/viddown.jks` (alias `viddown`), bilgiler `signing.properties`. **Asla değiştirme/yenileme** (tüm kurulumlar kırılır). Depo herkese açık olduğu için anahtar da açık — bilinçli kullanıcı kararı (kişisel uygulama; alternatif: özel depo + GitHub Actions secret).
+- **İmza:** Her sürüm iki anahtarla imzalanır (`tools/imzala.sh`): Android 12 ve altı eski anahtarı, 13 ve üstü yeni anahtarı görür. Anahtarlar depoda değil, GitHub Actions gizli değeri `IMZA_PAKETI` içindedir; yedeği kullanıcıdadır. Yalnız Actions'tan yayınla: tek anahtarla imzalı bir APK yayınlanırsa Android 13+ cihazlar bir daha güncellenemez. Parmak izleri `android/imza/parmakizi.txt`; tutmazsa Actions yayını durdurur. Anahtarları **asla kaybetme/yenileme**.
 - Sürüm numarası: `versionCode` her yayında artar (betik hem yerel hem update.json değerinin büyüğünü +1 alır).
 
 ## 5. Derleme ve yayın

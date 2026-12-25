@@ -17,18 +17,16 @@ android {
         applicationId = "com.viddown.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.5.0"
+        versionCode = 12
+        versionName = "1.5.1"
 
         // Pixel 9 Pro XL (arm64). Diğer mimariler APK boyutunu gereksiz büyütür.
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
-    // İmza: android/keystore.properties (varsa, kişisel) veya depodaki android/keystore/signing.properties.
-    // Anahtar depoda tutulduğu için her ortamdan aynı imzayla derlenir; böylece güncellemeler
-    // mevcut kurulumun üstüne ayarlar korunarak kurulur.
-    val ksFile = listOf(rootProject.file("keystore.properties"), rootProject.file("keystore/signing.properties"))
-        .firstOrNull { it.exists() }
+    // İmza: depoda anahtar yoktur. Yayın APK'sı imzasız derlenir; GitHub Actions'ta tools/imzala.sh onu gizli
+    // kasadaki iki anahtarla (eski + yeni) imzalar. Yalnız kişisel derleme için: android/keystore.properties.
+    val ksFile = listOf(rootProject.file("keystore.properties")).firstOrNull { it.exists() }
     val ksProps = Properties().apply { if (ksFile != null) ksFile.inputStream().use { load(it) } }
     val hasKeystore = ksFile != null && ksProps.getProperty("storeFile") != null
     fun ksStore(): File {

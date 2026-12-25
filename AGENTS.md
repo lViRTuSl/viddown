@@ -7,4 +7,4 @@ Kısa özet
 - `desktop/viddown.py`: tek dosyalık PyQt6 + yt-dlp masaüstü uygulaması; `derle.py`/`derle.bat` ile .exe.
 - `update.json` + `releases/`: Android uygulamasının kendini güncellediği GitHub tabanlı kanal. Her sürümde `tools/surum_yayinla.sh` kullan.
 - Kullanıcı Türkçe konuşur; arayüz metinleri Türkçe. Kısa yanıt, az adım, onaysız riskli değişiklik yok.
-- İmza anahtarı bilerek depodadır (`android/keystore/`); değiştirme: değişirse telefonlardaki kurulumlar güncellenemez.
+- İmza: Her sürüm iki anahtarla imzalanır (`tools/imzala.sh`): Android 12 ve altı eski anahtarı, 13 ve üstü yeni anahtarı görür. Anahtarlar depoda değil, GitHub Actions gizli değeri `IMZA_PAKETI` içindedir; yedeği kullanıcıdadır. Yalnız Actions'tan yayınla: tek anahtarla imzalı bir APK yayınlanırsa Android 13+ cihazlar bir daha güncellenemez.
