@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # APK'yı iki anahtarla imzalar: Android 12 ve altı eski anahtarı, Android 13 ve üstü yeni anahtarı görür.
 # Kullanım: IMZA_PAKETI=<base64> tools/imzala.sh imzasiz.apk cikti.apk parmakizi.txt
-# IMZA_PAKETI: eski.p12/eski.jks, yeni.p12, gecis.bin, bilgi.env içeren tar.gz (GitHub Actions gizli değeri).
+# IMZA_PAKETI: eski.jks, yeni.p12, bilgi.env içeren tar.gz (GitHub Actions gizli değeri).
 # Sonuç beklenen iki anahtarı taşımıyorsa hata verir; böyle bir APK yayınlanmaz.
 set -euo pipefail
 GIRDI="$1"; CIKTI="$2"; IZ="$3"
@@ -11,6 +11,10 @@ D="$(mktemp -d)"; trap 'rm -rf "$D"' EXIT; chmod 700 "$D"
 printf '%s' "$IMZA_PAKETI" | tr -d ' \r\n' | base64 -d | tar -xzf - -C "$D"
 deger() { sed -n "s/^$1=//p" "$D/bilgi.env" | tr -d '\r'; }
 export ESKI_PAROLA="$(deger ESKI_PAROLA)" ESKI_ANAHTAR_PAROLA="$(deger ESKI_ANAHTAR_PAROLA)" YENI_PAROLA="$(deger YENI_PAROLA)"
+# Geçiş onayı (eski anahtar yenisini onaylar) her seferinde iki anahtardan aynı biçimde üretilir
+"$AS" rotate --out "$D/gecis.bin" \
+  --old-signer --ks "$D/eski.jks" --ks-key-alias "$(deger ESKI_AD)" --ks-pass env:ESKI_PAROLA --key-pass env:ESKI_ANAHTAR_PAROLA \
+  --new-signer --ks "$D/yeni.p12" --ks-key-alias "$(deger YENI_AD)" --ks-pass env:YENI_PAROLA --key-pass env:YENI_PAROLA
 "$AS" sign --lineage "$D/gecis.bin" \
   --ks "$D/eski.jks" --ks-key-alias "$(deger ESKI_AD)" --ks-pass env:ESKI_PAROLA --key-pass env:ESKI_ANAHTAR_PAROLA \
   --next-signer --ks "$D/yeni.p12" --ks-key-alias "$(deger YENI_AD)" --ks-pass env:YENI_PAROLA --key-pass env:YENI_PAROLA \

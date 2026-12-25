@@ -25,12 +25,10 @@ jobs:
           export EP=$(sp storePassword) EK=$(sp keyPassword) YP=$(openssl rand -hex 16)
           echo "::add-mask::$YP"; echo "::add-mask::$EP"; echo "::add-mask::$EK"
           keytool -genkeypair -keystore yeni.p12 -storetype PKCS12 -storepass:env YP -alias yeni -keyalg RSA -keysize 4096 -validity 36500 -dname CN=Deneme
-          "$AS" rotate --out gecis.bin --old-signer --ks eski.jks --ks-key-alias "$(sp keyAlias)" --ks-pass env:EP --key-pass env:EK \
-            --new-signer --ks yeni.p12 --ks-key-alias yeni --ks-pass env:YP --key-pass env:YP
           printf 'ESKI_AD=%s\nESKI_PAROLA=%s\nESKI_ANAHTAR_PAROLA=%s\nYENI_AD=yeni\nYENI_PAROLA=%s\n' "$(sp keyAlias)" "$EP" "$EK" "$YP" > bilgi.env
           pz() { keytool -exportcert -keystore $1 -storepass:env $2 -alias $3 | sha256sum | cut -d' ' -f1; }
           printf 'eski=%s\nyeni=%s\n' "$(pz eski.jks EP "$(sp keyAlias)")" "$(pz yeni.p12 YP yeni)" > ../parmakizi.txt
-          export IMZA_PAKETI=$(tar -czf - eski.jks yeni.p12 gecis.bin bilgi.env | base64 -w0); echo "::add-mask::$IMZA_PAKETI"; cd ..
+          export IMZA_PAKETI=$(tar -czf - eski.jks yeni.p12 bilgi.env | base64 -w0); echo "::add-mask::$IMZA_PAKETI"; cd ..
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties; chmod +x android/gradlew
           for n in 901 902; do
             sed -i "s/versionCode = [0-9]*/versionCode = $n/; s/versionName = \"[^\"]*\"/versionName = \"deneme-$n\"/" android/app/build.gradle.kts
@@ -51,7 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { api: [30, 33, 36] }
+      matrix: { api: [30, 34, 36] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

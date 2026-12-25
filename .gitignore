@@ -5,8 +5,10 @@ build/
 *.aab
 derlenmis/
 __pycache__/
-# Yerel ayarlar. İmza anahtarı bilerek depoda: android/keystore/ (güncellemeler için sabit imza)
+# Yerel ayarlar. İmza anahtarları depoya girmez
 local.properties
+*.jks
+*.p12
 android/keystore.properties
 .idea/
 !releases/*.apk

@@ -11,8 +11,9 @@ permissions:
   contents: write
 concurrency: release
 jobs:
-  build:
+  derle:
     runs-on: ubuntu-latest
+    outputs: { ad: '${{ steps.surum.outputs.ad }}', kod: '${{ steps.surum.outputs.kod }}', notlar: '${{ steps.surum.outputs.notlar }}' }
     steps:
       - uses: actions/checkout@v4
         with: { ref: main, fetch-depth: 0 }
@@ -21,21 +22,66 @@ jobs:
       - name: SDK paketleri
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true; "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0" >/dev/null
       - uses: gradle/actions/setup-gradle@v4
-      - name: Test ve imzalı APK derle
+      - name: Test, derle
         working-directory: android
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
           ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
+      - name: İki anahtarla imzala (yanlışsa durur)
+        env: { IMZA_PAKETI: '${{ secrets.IMZA_PAKETI }}' }
+        run: mkdir -p cikti && tools/imzala.sh android/app/build/outputs/apk/release/app-release-unsigned.apk cikti/yeni.apk android/imza/parmakizi.txt
+      - name: Sürüm bilgisi, denemede kullanılacak yayınlanmış sürümler
+        id: surum
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          echo "ad=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+          echo "kod=$(grep -oP 'versionCode = \K[0-9]+' android/app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+          echo "notlar=$(git log -1 --format=%s)" >> "$GITHUB_OUTPUT"
+          gh release download -p '*.apk' -O cikti/son.apk
+          gh release download v1.4.1 -p '*.apk' -O cikti/ilk.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: cikti, retention-days: 7 }
+
+  # Yayından önce: yayındaki son sürümün ve en eski sürümün üstüne kurulup veriler duruyor mu diye bakılır.
+  dene:
+    needs: derle
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { api: [30, 34, 36] } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          ram-size: 3072M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            tools/guncelleme_dene.sh com.viddown.app apk/son.apk apk/yeni.apk
+            tools/guncelleme_dene.sh com.viddown.app apk/ilk.apk apk/yeni.apk
+
+  yayinla:
+    needs: [derle, dene]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
       - name: Release oluştur, update.json güncelle
         env:
           GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.derle.outputs.ad }}
+          CODE: ${{ needs.derle.outputs.kod }}
+          NOTES: ${{ needs.derle.outputs.notlar }}
         run: |
-          NAME=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
-          CODE=$(grep -oP 'versionCode = \K[0-9]+' android/app/build.gradle.kts)
-          APK="ViDDoWN-v$NAME.apk"
-          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
-          NOTES=$(git log -1 --format=%s)
+          APK="ViDDoWN-v$NAME.apk"; cp apk/yeni.apk "$APK"
           gh release delete "v$NAME" --yes --cleanup-tag=false 2>/dev/null || true
           gh release create "v$NAME" "$APK" --title "ViDDoWN v$NAME" --notes "$NOTES" --verify-tag 2>/dev/null \
             || gh release create "v$NAME" "$APK" --title "ViDDoWN v$NAME" --notes "$NOTES" --target main
@@ -45,7 +91,7 @@ jobs:
           git add update.json && git commit -m "update.json: v$NAME [skip ci]" && git pull --rebase origin main && git push origin HEAD:main
 
   windows:
-    needs: build
+    needs: yayinla
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

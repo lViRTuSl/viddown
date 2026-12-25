@@ -23,7 +23,7 @@ cd android
 echo "sdk.dir=/yol/android-sdk" > local.properties
 ./gradlew assembleRelease
 ```
-İmza anahtarı bilerek depodadır (`android/keystore/`): her ortamdan aynı imzayla derlenir ve güncellemeler mevcut kurulumun üstüne, ayarlar ve indirme listesi korunarak kurulur. Kendi anahtarınızı kullanmak isterseniz `keystore.properties.example` dosyasını `android/keystore.properties` olarak doldurun (bu dosya önceliklidir; ancak anahtar değişirse eski kurulum üstüne güncellenmez).
+Her sürüm iki anahtarla imzalanır (`tools/imzala.sh`): Android 12 ve altı eski anahtarı, 13 ve üstü yeni anahtarı görür. Anahtarlar depoda değil, GitHub Actions gizli değeri `IMZA_PAKETI` içindedir; yedeği kullanıcıdadır. Yalnız Actions'tan yayınla: tek anahtarla imzalı bir APK yayınlanırsa Android 13+ cihazlar bir daha güncellenemez. Kişisel derleme için `keystore.properties.example` dosyasını `android/keystore.properties` olarak doldurun; o APK yayındaki kurulumun üstüne kurulmaz.
 
 ## Masaüstü
 `desktop/viddown.py` tek dosyadır: `python viddown.py` (PyQt6 ve yt-dlp eksikse otomatik kurulur; FFmpeg için ilk açılışta indirme önerilir).
@@ -42,7 +42,7 @@ cd android && ./gradlew assembleRelease
 cd .. && python tools/yayinla.py android/app/build/outputs/apk/release/app-release.apk --code 5 --name 1.4.0 --notes "Yenilikler"
 git add -A && git commit -m "v1.4.0" && git push
 ```
-`--code` her sürümde artmalı, APK aynı anahtarla imzalanmalıdır (depodaki anahtar otomatik kullanılır). Eski APK'lar `releases/` klasöründen otomatik silinir.
+`--code` her sürümde artmalı, APK `tools/imzala.sh` ile iki anahtarla imzalanmış olmalıdır. Eski APK'lar `releases/` klasöründen otomatik silinir.
 
 Eklenti eklemek (yt-dlp `.py` eklentisi, yalnızca sizin yazdığınız/denetlediğiniz kod): `python tools/yayinla.py --plugin benim_site.py` → `plugins/` klasörüne kopyalar, SHA-256 ile `update.json`'a yazar; commit + push sonrası telefonlar alır.
 Site ön ayarı: `update.json` içindeki `presets` alanına örn. `{"hostRegex": "instagram\\.com", "options": [["--user-agent", "..."]]}` ekleyin. Yalnızca güvenli seçenekler kabul edilir (`--extractor-args`, `--user-agent`, `--add-header`, `--referer`, `--sleep-*`, `--retries`).
@@ -50,7 +50,7 @@ Ayarlar'dan güncelleme ve eklentiler ayrı ayrı kapatılabilir.
 
 ## GitHub'da derleme (Actions)
 `tools/surum_yayinla.sh 1.4.1 "Notlar"` sürümü artırır ve main'e gönderir (build.gradle.kts değişimi Actions'ı tetikler); `.github/workflows/build.yml`
-APK'yı GitHub'da derler (testler + depodaki anahtarla imza), Release'e yükler ve `update.json`'u günceller.
+APK'yı GitHub'da derler (testler + iki anahtarla imza + sanal cihazda güncelleme denemesi), Release'e yükler ve `update.json`'u günceller.
 Telefonlar bir sonraki denetimde kendini günceller. `--local` ile yerel derleme yolu da durur.
 Yakalama: Paylaş menüsü, bağlantıya dokunma (40+ site), metin seçip "ViDDoWN ile indir", panodan ekleme önerisi;
 yalnızca ses kaynakları otomatik MP3, canlı yayınlar uyarıyla atlanır.
