@@ -16,9 +16,10 @@ export ESKI_PAROLA="$(deger ESKI_PAROLA)" ESKI_ANAHTAR_PAROLA="$(deger ESKI_ANAH
   --next-signer --ks "$D/yeni.p12" --ks-key-alias "$(deger YENI_AD)" --ks-pass env:YENI_PAROLA --key-pass env:YENI_PAROLA \
   --out "$CIKTI" "$GIRDI"
 unset ESKI_PAROLA ESKI_ANAHTAR_PAROLA YENI_PAROLA
-iz() { "$AS" verify --print-certs "$@" "$CIKTI" | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u; }
+TUM=$("$AS" verify --print-certs "$CIKTI" | grep 'certificate SHA-256 digest')
 E=$(sed -n 's/^eski=//p' "$IZ"); Y=$(sed -n 's/^yeni=//p' "$IZ")
-A12=$(iz --max-sdk-version 32); A13=$(iz --min-sdk-version 33)
+A12=$("$AS" verify --print-certs --max-sdk-version 32 "$CIKTI" | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)
+A13=$(echo "$TUM" | grep 'minSdkVersion=33,' | sed 's/.*digest: //' | sort -u)
 [ -n "$E" ] && [ -n "$Y" ] && [ "$E" != "$Y" ] && [ "$A12" = "$E" ] && [ "$A13" = "$Y" ] || {
   echo "::error::İmza beklenen gibi değil, yayınlanmaz. Android 12-: $A12 / Android 13+: $A13"; exit 1; }
 echo "İmza doğru: Android 12 ve altı eski anahtar, Android 13 ve üstü yeni anahtar."

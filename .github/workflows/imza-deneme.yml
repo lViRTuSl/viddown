@@ -42,6 +42,7 @@ jobs:
           ! tools/imzala.sh android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/x.apk yanlis.txt >/dev/null || { echo "::error::kilit çalışmadı"; exit 1; }
           "$AS" sign --ks g/eski.jks --ks-key-alias viddown --ks-pass env:EP --key-pass env:EK --out apk/sahte-eski.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
           gh release download v1.4.1 -p '*.apk' -O apk/v1.4.1.apk; gh release download v1.5.0 -p '*.apk' -O apk/v1.5.0.apk
+          "$AS" verify --print-certs apk/yeni-902.apk | grep 'SHA-256 digest'
           rm -rf g
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: apk, retention-days: 3 }
