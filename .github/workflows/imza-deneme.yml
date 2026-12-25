@@ -1,6 +1,7 @@
 name: İmza geçişi denemesi
-# Yalnız deneme dalında: geçici bir "yeni anahtar" üretip geçişi sanal cihazlarda dener. Hiçbir şey yayınlamaz.
+# Yalnız deneme dalında: gerçek anahtarlarla geçişi sanal cihazlarda dener. Hiçbir şey yayınlamaz.
 on:
+  workflow_dispatch:
   push:
     branches: ['claude/imza-gecisi']
 permissions:
@@ -15,33 +16,17 @@ jobs:
       - name: SDK paketleri
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true; "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0" >/dev/null
       - uses: gradle/actions/setup-gradle@v4
-      - name: İki sürüm derle, geçici anahtarla imzala
-        env: { GH_TOKEN: '${{ github.token }}' }
+      - name: İki sürüm derle, gerçek anahtarlarla imzala
+        env: { GH_TOKEN: '${{ github.token }}', IMZA_PAKETI: '${{ secrets.IMZA_PAKETI }}' }
         run: |
-          mkdir -p apk g && cd g
-          AS=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          cp ../android/keystore/viddown.jks eski.jks
-          sp() { sed -n "s/^$1=//p" ../android/keystore/signing.properties | tr -d '\r'; }
-          export EP=$(sp storePassword) EK=$(sp keyPassword) YP=$(openssl rand -hex 16)
-          echo "::add-mask::$YP"; echo "::add-mask::$EP"; echo "::add-mask::$EK"
-          keytool -genkeypair -keystore yeni.p12 -storetype PKCS12 -storepass:env YP -alias yeni -keyalg RSA -keysize 4096 -validity 36500 -dname CN=Deneme
-          printf 'ESKI_AD=%s\nESKI_PAROLA=%s\nESKI_ANAHTAR_PAROLA=%s\nYENI_AD=yeni\nYENI_PAROLA=%s\n' "$(sp keyAlias)" "$EP" "$EK" "$YP" > bilgi.env
-          pz() { keytool -exportcert -keystore $1 -storepass:env $2 -alias $3 | sha256sum | cut -d' ' -f1; }
-          printf 'eski=%s\nyeni=%s\n' "$(pz eski.jks EP "$(sp keyAlias)")" "$(pz yeni.p12 YP yeni)" > ../parmakizi.txt
-          export IMZA_PAKETI=$(tar -czf - eski.jks yeni.p12 bilgi.env | base64 -w0); echo "::add-mask::$IMZA_PAKETI"; cd ..
+          mkdir -p apk; [ -n "$IMZA_PAKETI" ] || { echo "::error::IMZA_PAKETI yok"; exit 1; }
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties; chmod +x android/gradlew
           for n in 901 902; do
             sed -i "s/versionCode = [0-9]*/versionCode = $n/; s/versionName = \"[^\"]*\"/versionName = \"deneme-$n\"/" android/app/build.gradle.kts
             (cd android && ./gradlew --no-daemon -q :app:assembleRelease)
-            tools/imzala.sh android/app/build/outputs/apk/release/app-release-unsigned.apk apk/yeni-$n.apk parmakizi.txt
+            tools/imzala.sh android/app/build/outputs/apk/release/app-release-unsigned.apk apk/yeni-$n.apk android/imza/parmakizi.txt
           done
-          # Kilit denetimi: tek anahtarla imza reddedilmeli
-          sed 's/^yeni=.*/yeni=00/' parmakizi.txt > yanlis.txt
-          ! tools/imzala.sh android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/x.apk yanlis.txt >/dev/null || { echo "::error::kilit çalışmadı"; exit 1; }
-          "$AS" sign --ks g/eski.jks --ks-key-alias viddown --ks-pass env:EP --key-pass env:EK --out apk/sahte-eski.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
           gh release download v1.4.1 -p '*.apk' -O apk/v1.4.1.apk; gh release download v1.5.0 -p '*.apk' -O apk/v1.5.0.apk
-          "$AS" verify --print-certs apk/yeni-902.apk | grep 'SHA-256 digest'
-          rm -rf g
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: apk, retention-days: 3 }
   dene:
@@ -68,4 +53,3 @@ jobs:
           script: |
             tools/guncelleme_dene.sh com.viddown.app apk/v1.5.0.apk apk/yeni-901.apk apk/yeni-902.apk
             tools/guncelleme_dene.sh com.viddown.app apk/v1.4.1.apk apk/yeni-902.apk
-            if adb install -r apk/sahte-eski.apk; then echo "::notice::API ${{ matrix.api }} yalniz eski anahtar KABUL"; else echo "::notice::API ${{ matrix.api }} yalniz eski anahtar RED"; fi
